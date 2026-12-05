@@ -35,7 +35,11 @@ export function crearApp() {
   app.use("/api/cv", cv);
   app.use("/api", varios);
   const manejarError: ErrorRequestHandler = (err, _req, res, _next) => {
-    if (err instanceof ZodError) return res.status(400).json({ error: "Datos inválidos", detalles: err.issues });
+    if (err instanceof ZodError) {
+      // campo = ruta del dato (p. ej. «formacion.1.titulo») para que el frontend marque el campo exacto
+      const detalles = err.issues.map((i) => ({ campo: i.path.join("."), path: i.path, message: i.message }));
+      return res.status(400).json({ error: "Revisa los datos marcados", detalles });
+    }
     if (err?.type === "entity.too.large") return res.status(413).json({ error: "Archivo demasiado grande" });
     if (typeof err?.status === "number" && err.status < 500 || err?.status === 502) return res.status(err.status).json({ error: err.message });
     console.error(err);

@@ -11,24 +11,35 @@ import { notificar } from "../lib/notificaciones.js";
 export const cv = Router();
 cv.use(requiereSesion);
 
-const texto = z.string().trim().min(1).max(500);
+// Mensajes en español: el frontend los muestra debajo de cada campo
+const texto = z.string().trim().min(1, "Este campo es obligatorio").max(500, "Máximo 500 caracteres");
+const anio = (min: number) => z.number({ error: "Ingresa un año válido" }).int("Ingresa un año válido")
+  .min(min, `El año debe ser ${min} o posterior`).max(2100, "Ingresa un año válido");
 /** Contenido mínimo de una hoja de vida (sección 6.2 de la práctica). */
 export const esquemaCV = z.object({
   personal: z.object({
-    nombres: texto, apellidos: texto, profesion: texto, especialidad: z.string().max(200).optional().default(""),
-    ciudad: z.string().max(100).optional().default(""), email: z.string().email().optional(),
-    telefono: z.string().max(30).optional(), resumen: z.string().max(2000).optional().default(""),
+    nombres: texto, apellidos: texto, profesion: texto,
+    especialidad: z.string().max(200, "Máximo 200 caracteres").optional().default(""),
+    ciudad: z.string().max(100, "Máximo 100 caracteres").optional().default(""),
+    email: z.string().email("Correo electrónico inválido (ejemplo: nombre@correo.com)").optional(),
+    telefono: z.string().max(30, "Máximo 30 caracteres").optional(),
+    resumen: z.string().max(2000, "Máximo 2000 caracteres").optional().default(""),
   }),
-  formacion: z.array(z.object({ titulo: texto, institucion: texto, anio: z.number().int().min(1950).max(2100) })).min(1),
+  formacion: z.array(z.object({ titulo: texto, institucion: texto, anio: anio(1950) })).min(1, "Agrega al menos una formación académica"),
   experiencia: z.array(z.object({
-    empresa: texto, cargo: texto, anios: z.number().min(0).max(60), descripcion: z.string().max(2000).optional().default(""),
+    empresa: texto, cargo: texto,
+    anios: z.number({ error: "Ingresa los años de experiencia" }).min(0, "No puede ser negativo").max(60, "Máximo 60 años"),
+    descripcion: z.string().max(2000, "Máximo 2000 caracteres").optional().default(""),
   })).default([]),
   tecnologias: z.array(texto).default([]),
   lenguajes: z.array(texto).default([]),
-  habilidades: z.array(texto).min(1),
-  certificaciones: z.array(z.object({ nombre: texto, emisor: texto, anio: z.number().int() })).default([]),
-  documentos: z.array(z.object({ nombre: texto, hash: z.string().regex(/^0x[0-9a-f]{64}$/i) })).default([]),
-  pretensionSalarial: z.object({ monto: z.number().min(0), moneda: z.enum(["BOB", "USD"]) }),
+  habilidades: z.array(texto).min(1, "Agrega al menos una habilidad: los garantes eligen cuáles avalan"),
+  certificaciones: z.array(z.object({ nombre: texto, emisor: texto, anio: anio(1950) })).default([]),
+  documentos: z.array(z.object({ nombre: texto, hash: z.string().regex(/^0x[0-9a-f]{64}$/i, "Hash de documento inválido") })).default([]),
+  pretensionSalarial: z.object({
+    monto: z.number({ error: "Ingresa un monto" }).min(0, "No puede ser negativa"),
+    moneda: z.enum(["BOB", "USD"], { error: "Elige BOB o USD" }),
+  }),
 });
 
 const ESTADOS_EDITABLES = ["Borrador", "Registrada", "GarantiaDepositada", "PendienteAvales", "Certificada"];

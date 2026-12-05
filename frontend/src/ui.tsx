@@ -67,12 +67,12 @@ export function Boton({ onClick, children, variante = "primario", ...resto }:
   );
 }
 
-export function Campo({ etiqueta, children, ayuda }: { etiqueta: string; children: ReactNode; ayuda?: string }) {
+export function Campo({ etiqueta, children, ayuda, error }: { etiqueta: string; children: ReactNode; ayuda?: string; error?: string }) {
   return (
-    <label className="campo">
+    <label className={`campo${error ? " campo-error" : ""}`}>
       <span>{etiqueta}</span>
       {children}
-      {ayuda && <small>{ayuda}</small>}
+      {error ? <small className="mensaje-error" role="alert">{error}</small> : ayuda && <small>{ayuda}</small>}
     </label>
   );
 }

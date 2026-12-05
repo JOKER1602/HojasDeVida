@@ -228,6 +228,12 @@ input, select, textarea {
   background: transparent; color: var(--tinta); width: 100%;
 }
 input:focus, select:focus, textarea:focus { outline: none; background: rgb(214 154 30 / 0.16); border-bottom-color: var(--carmin); }
+/* Campo con dato inválido: subrayado y mensaje en carmín, como una corrección a mano en el expediente */
+.campo-error > span { color: var(--carmin); }
+.campo-error input, .campo-error select, .campo-error textarea { border-bottom: 2px solid var(--carmin); background: rgb(160 30 40 / 0.06); }
+.campo .mensaje-error { color: var(--carmin); font-weight: 600; }
+.campo .mensaje-error::before { content: "✗ "; }
+.error-seccion { color: var(--carmin); font-weight: 600; font-size: 0.85rem; margin: 6px 0; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--tinta); width: 17px; height: 17px; }
 input[type="range"] { accent-color: var(--carmin); border: none; padding: 0; }
 textarea { min-height: 84px; resize: vertical; border: 1.5px solid var(--tinta); padding: 8px; background: rgb(255 255 255 / 0.35); }

@@ -1,5 +1,7 @@
+export interface DetalleValidacion { campo: string; message: string }
+
 export class ApiError extends Error {
-  constructor(message: string, public status: number, public detalles?: unknown) {
+  constructor(message: string, public status: number, public detalles?: DetalleValidacion[]) {
     super(message);
   }
 }
@@ -14,7 +16,7 @@ export async function api<T = any>(ruta: string, opciones: { method?: string; bo
   const datos = await r.json().catch(() => ({}));
   if (!r.ok) {
     const detalle = Array.isArray(datos.detalles)
-      ? ": " + datos.detalles.map((d: any) => `${d.path?.join(".")} ${d.message}`).join("; ")
+      ? ": " + [...new Set(datos.detalles.map((d: any) => d.message))].join("; ")
       : "";
     throw new ApiError((datos.error ?? `Error ${r.status}`) + detalle, r.status, datos.detalles);
   }
