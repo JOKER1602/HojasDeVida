@@ -34,9 +34,24 @@ interface Ctx {
 const AppCtx = createContext<Ctx | null>(null);
 export const useApp = () => useContext(AppCtx)!;
 
+/** MetaMask 4100: la página no tiene permiso para esa cuenta o esa red (permisos por red de MetaMask ≥ 12). */
+export const sinPermiso = (e: any) => [e?.code, e?.error?.code, e?.info?.error?.code].includes(4100) || /not been authorized/i.test(String(e?.message ?? ""));
+
+/**
+ * Fallo conocido de los permisos por red de MetaMask: si la página se conectó en otra red y después se cambió a
+ * Hardhat, MetaMask responde 4100 a firmas y transacciones aunque la cuenta figure como permitida.
+ * Solución: revocar el permiso y volver a conectar ya en la red local (MetaMask muestra «Conectar»).
+ */
+export async function reautorizar() {
+  if (!window.ethereum) return;
+  await window.ethereum.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }).catch(() => {});
+  await window.ethereum.request({ method: "eth_requestAccounts" });
+}
+
 /** Traduce los errores de MetaMask/ethers a un mensaje legible (incluye el motivo del require). */
 export function mensajeError(e: any): string {
   if (e?.code === "ACTION_REJECTED" || e?.code === 4001) return "Transacción rechazada en MetaMask";
+  if (sinPermiso(e)) return "MetaMask no autorizó esta página en la red local: pulsa de nuevo y acepta «Conectar» en MetaMask";
   const razon = e?.reason ?? e?.revert?.args?.[0] ?? e?.info?.error?.data?.message ?? e?.error?.message;
   if (razon) return String(razon).replace(/^execution reverted:?\s*/i, "").replace(/^Error: VM Exception.*reverted with reason string '(.*)'$/, "$1");
   return e?.shortMessage ?? e?.message ?? "Error desconocido";
@@ -131,7 +146,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const cerrar = (ms: number) => setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), ms);
     try {
       if (!redCorrecta) await cambiarRed();
-      const tx = await fn(await contrato());
+      let tx;
+      try {
+        tx = await fn(await contrato());
+      } catch (e) {
+        if (!sinPermiso(e)) throw e;
+        await reautorizar();
+        tx = await fn(await contrato());
+      }
       actualizar({ estadoTx: "pendiente", hash: tx.hash });
       api("/tx", { body: { hash: tx.hash, tipo, hojaVidaId } }).catch(() => {});
       const recibo = await tx.wait();

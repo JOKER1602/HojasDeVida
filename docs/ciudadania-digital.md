@@ -148,9 +148,10 @@ Requisito: ser **Ciudadano Digital** (cuenta activa) para ingresar al portal. To
 | `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | client_id / client_secret |
 | `OIDC_REDIRECT_URI` / `OIDC_POST_LOGOUT_URI` | las URIs que registraste |
 | `OIDC_TOKEN_AUTH` | `client_secret_post` o `client_secret_basic` |
+| `OIDC_SCOPES` | la lista «Scopes» **exacta** del portal (p. ej. `openid profile offline_access fecha_nacimiento email celular`); si difiere, el proveedor responde «Condición previa fallida» |
 | `APROBADOR_URL` / `APROBADOR_TOKEN` | URL de servidor / Token de aprobador |
 | `APROBADOR_TOKEN_NOTIFICACION` | el token que generaste en el paso 3 |
-| `AVISOS_URL` / `AVISOS_TOKEN` / `AVISOS_PLANTILLA` | URL / Token / Código de la plantilla |
+| `AVISOS_URL` / `AVISOS_TOKEN` / `AVISOS_PLANTILLA` | «URL» **+ `/api`** (el endpoint real es `<URL>/api/ciudadanos/avisos`) / Token / Código de la plantilla. Los avisos PUSH solo llegan si el ciudadano tiene la app de Ciudadanía Digital (APK de prueba del portal) con sesión iniciada; si no, el servicio los devuelve como «observados» («No se pudo obtener el sistema») y la plataforma los marca `fallida` |
 
 6. Reinicia el backend e ingresa con un **usuario de prueba** descargado del portal.
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { mensajeError, useApp } from "../app-context";
+import { mensajeError, reautorizar, sinPermiso, useApp } from "../app-context";
 import { Boton, Card, Hash, Vacio, corto, eth, fecha } from "../ui";
 import { Sello } from "../iconos";
 
@@ -27,7 +27,12 @@ export default function Perfil({ resumen = false }: { resumen?: boolean }) {
       if (!address) return;
       setPaso("Firmando el desafío en MetaMask…");
       const { nonce, mensaje } = await api<{ nonce: string; mensaje: string }>("/wallet/desafio", { body: { address } });
-      const firma = await (await firmante()).signMessage(mensaje);
+      const firmar = async () => (await firmante()).signMessage(mensaje);
+      const firma = await firmar().catch(async (e) => {
+        if (!sinPermiso(e)) throw e;
+        await reautorizar(); // permiso de MetaMask concedido en otra red: reconectar y reintentar
+        return firmar();
+      });
       setPaso("Verificando la firma en el servidor…");
       const at = await api<{ idCiudadano: string; expira: number; firma: string }>("/wallet/vincular", { body: { address, nonce, firma } });
       setPaso("Registrando el vínculo en la blockchain…");
