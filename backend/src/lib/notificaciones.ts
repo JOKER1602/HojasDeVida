@@ -13,21 +13,24 @@ export async function notificar(usuarioId: number, tipo: string, mensaje: string
     [usuarioId, tipo, mensaje, hojaVidaId ?? null]);
 }
 
+// El portal limita cada variable de la plantilla a 30 caracteres
 const ASUNTOS: Record<string, string> = {
-  invitacion: "Invitación para avalar una hoja de vida",
-  aval: "Nuevo aval recibido",
-  certificada: "Hoja de vida certificada",
-  contratacion: "Contratación registrada",
-  evaluacion: "Resultado de evaluación",
-  impugnacion: "Evaluación impugnada",
-  voto: "Voto del panel arbitral",
-  resolucion: "Controversia resuelta",
-  liberacion: "Fondos disponibles para retiro",
-  penalizacion: "Penalización ejecutada",
-  certificado: "Certificado de competencias emitido",
-  reemplazo: "Cambio de garante",
-  actualizacion: "Hoja de vida modificada",
+  invitacion: "invitación para avalar",
+  aval: "un nuevo aval",
+  certificada: "tu hoja certificada",
+  contratacion: "una contratación",
+  evaluacion: "una evaluación",
+  impugnacion: "una impugnación",
+  voto: "un voto del panel",
+  resolucion: "una controversia resuelta",
+  liberacion: "fondos para retiro",
+  penalizacion: "una penalización",
+  certificado: "un certificado emitido",
+  reemplazo: "un cambio de garante",
+  actualizacion: "tu hoja modificada",
 };
+const MAX_VARIABLE = 30;
+export const recortar = (t: string) => (t.length <= MAX_VARIABLE ? t : t.slice(0, MAX_VARIABLE - 1).trimEnd() + "…");
 
 const MAX_INTENTOS = 6;
 
@@ -36,7 +39,8 @@ const MAX_INTENTOS = 6;
  * envía con el protocolo oficial de Avisos:
  *   POST <URL_BASE_AVISOS>/ciudadanos/avisos   (Authorization: Bearer <token de la plantilla>)
  *   { codigoPlantilla, accessToken (client_credentials), envios: [{ uuidCiudadano: sub, parametros, parametroRedireccion }] }
- * Plantilla registrada en el portal:  «{{1}}: {{2}}»  con URL base de redirección = URL del frontend.
+ * Plantilla registrada en el portal: «Aviso de Hojas de Vida {{1}} sobre {{2}} revisa la plataforma»
+ * ({{1}} = tipo, {{2}} = resumen; cada variable ≤ 30 caracteres). URL final = urlBase + parametroRedireccion.
  */
 export async function entregarAvisos(lote = 20) {
   await transaccion(async (c) => {
@@ -56,8 +60,8 @@ export async function entregarAvisos(lote = 20) {
             accessToken,
             envios: [{
               uuidCiudadano: n.sub,
-              parametros: [ASUNTOS[n.tipo] ?? "Notificación", String(n.mensaje).slice(0, 500)],
-              parametroRedireccion: n.hoja_vida_id ? `hojas/${n.hoja_vida_id}` : "perfil",
+              parametros: [recortar(ASUNTOS[n.tipo] ?? "una novedad"), recortar(String(n.mensaje))],
+              parametroRedireccion: config.avisos.redireccionFija ?? (n.hoja_vida_id ? `hojas/${n.hoja_vida_id}` : "perfil"),
             }],
           }),
           signal: AbortSignal.timeout(8000),

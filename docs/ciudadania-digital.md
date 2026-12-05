@@ -107,7 +107,7 @@ POST <URL_BASE_AVISOS>/ciudadanos/avisos        Authorization: Bearer <token de 
 }
 ```
 
-Plantilla a registrar: mensaje **`{{1}}: {{2}}`**, URL base de redirección = URL del frontend, acción sugerida «Ver en la
+Plantilla a registrar: mensaje **`Aviso de Hojas de Vida {{1}} sobre {{2}} revisa la plataforma`** (el portal no deja empezar ni terminar con una variable y limita cada una a 30 caracteres), URL base de redirección **pública** (el portal rechaza `localhost` con un 412; con una URL que no es el frontend se usa `AVISOS_REDIRECCION_FIJA`), acción sugerida «Ver en la
 plataforma». Si la respuesta trae al ciudadano en `observados` (p. ej. «no es un ciudadano activo») el aviso se marca
 `fallida` sin reintentos; ante errores de red se reintenta hasta 6 veces.
 
@@ -138,7 +138,7 @@ Requisito: ser **Ciudadano Digital** (cuenta activa) para ingresar al portal. To
    - URL de notificación (backend): `https://<tu-backend>/api/aprobacion/notificacion`
    - Token de notificación: genera uno largo, p. ej. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
    - El portal muestra **URL de servidor** y **Token de aprobador**.
-4. **Adicionar servicio → Avisos** → «Registrar proyecto» → «Agregar plantilla»: mensaje `{{1}}: {{2}}`, URL de
+4. **Adicionar servicio → Avisos** → «Registrar proyecto» → «Agregar plantilla»: mensaje `Aviso de Hojas de Vida {{1}} sobre {{2}} revisa la plataforma`, URL pública (no `localhost`) de
    redirección activada con URL base `https://<tu-frontend>`. El portal muestra **URL**, **Token** y el **Código** de la plantilla.
 5. Copia los valores en `backend/.env`:
 

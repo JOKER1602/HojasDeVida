@@ -38,6 +38,8 @@ export const config = {
     url: req("AVISOS_URL", "http://localhost:4000/avisos"),                   // «URL» del registro
     token: req("AVISOS_TOKEN", "token-avisos-dev"),                           // «Token» del registro
     plantilla: req("AVISOS_PLANTILLA", "6f1c2b3a-0000-4000-8000-000000000001"), // «Código» de la plantilla
+    // El portal exige una URL base pública: si no es el frontend, se fija el sufijo en vez de la ruta interna
+    redireccionFija: process.env.AVISOS_REDIRECCION_FIJA || undefined,
   },
   contractDeployment: req("CONTRACT_DEPLOYMENT", "src/contracts/HojasDeVida.localhost.json"),
   rpcUrls: req("RPC_URLS", "http://127.0.0.1:8545").split(",").map((s) => s.trim()).filter(Boolean),

@@ -128,7 +128,7 @@
 | Certificados Soulbound | ✅ `CertificadoCompetencias.sol` (ERC-5192, metadatos on-chain) |
 | Reputación descentralizada | ✅ índice en el buscador (avales, SBT, contrataciones, penalizaciones propias y de los garantes) |
 | Arbitraje multifirma | ✅ panel de hasta 7 árbitros con quórum |
-| Notificaciones mediante Ciudadanía Digital | ✅ servicio **Avisos** con plantilla `{{1}}: {{2}}` y outbox |
+| Notificaciones mediante Ciudadanía Digital | ✅ servicio **Avisos** con plantilla `Aviso de Hojas de Vida {{1}} sobre {{2}} revisa la plataforma` y outbox |
 | Certificación independiente por competencia | 🟡 cada garante firma su propia lista de competencias; el buscador muestra las avaladas |
 | IPFS cifrado | ⏳ no implementado (opcional); evidencias en PostgreSQL con su hash on-chain |
 

@@ -37,7 +37,7 @@ const APROBADOR = {
 const AVISOS = {
   token: process.env.AVISOS_TOKEN ?? "token-avisos-dev",
   plantilla: process.env.AVISOS_PLANTILLA ?? "6f1c2b3a-0000-4000-8000-000000000001",
-  mensaje: "{{1}}: {{2}}",
+  mensaje: "Aviso de Hojas de Vida {{1}} sobre {{2}} revisa la plataforma",
   urlBaseRedireccion: process.env.AVISOS_URL_BASE ?? "http://localhost:5173",
   accion: "Ver en la plataforma",
 };
