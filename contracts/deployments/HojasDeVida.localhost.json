@@ -1,8 +1,8 @@
 {
   "network": "localhost",
   "chainId": 31337,
-  "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
-  "deployBlock": 2,
+  "address": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
+  "deployBlock": 28,
   "params": {
     "registrador": "0xa0Ee7A142d267C1f36714E4a8F75612F20a79720",
     "arbitros": [
@@ -11,7 +11,7 @@
       "0x71bE63f3384f5fb98995898A86B02Fb2426c5788"
     ],
     "quorum": "2",
-    "certificado": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "certificado": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
     "depositoMinimo": "3000000000000000",
     "tarifaContratacion": "1000000000000000",
     "fianzaDenuncia": "5000000000000000",

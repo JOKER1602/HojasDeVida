@@ -42,6 +42,7 @@ export interface ConfigRed {
   abi: any[];
   certificadoAbi?: any[] | null;
   rpcActual: string;
+  ciudadania?: { simulado: boolean; issuer: string; avisosUrl: string | null };
 }
 
 export interface DatosCV {

@@ -7,10 +7,10 @@
 | Requisito | Estado | Implementación |
 |---|---|---|
 | Todos los actores con identidad autenticada y wallet vinculada | ✅ | `soloVerificado` en el contrato; `requiereWallet` en el backend |
-| 6.1 Autenticar, recuperar atributos, crear perfil | 🟡 | OIDC + PKCE contra IdP simulado (`idp-mock/`), perfil en `usuarios` |
+| 6.1 Autenticar, recuperar atributos, crear perfil | ✅ / ⏳ | protocolo **oficial** de developer.ciudadaniadigital.bo (OIDC, scope `profile`); probado contra el simulador fiel; con el proveedor real solo faltan las credenciales del portal |
 | 6.1 Vincular wallet por desafío criptográfico | ✅ | `routes/wallet.ts` + `vincularWallet()` (escenario 2) |
 | 6.1 Impedir identidades múltiples | ✅ | unicidad CI↔wallet on-chain y off-chain (escenario 2b) |
-| 6.1 Investigar autenticación, aprobación de documentos y notificaciones | ✅ | `docs/ciudadania-digital.md`; aprobación y buzón **implementados** en el simulador |
+| 6.1 Investigar autenticación, aprobación de documentos y notificaciones | ✅ | `docs/ciudadania-digital.md` (portal oficial); **Aprobación de documentos** (`/api/solicitudes` + notificación + verificación) y **Avisos** implementados con el formato oficial |
 | 6.2 Información personal, formación, experiencia, conocimientos, habilidades, certificaciones, respaldo, pretensión salarial | ✅ | `esquemaCV` (zod) + `EditorCV.tsx` |
 | 6.2 JSON → SHA-256 → registro en Ethereum | ✅ | JSON canónico + `registrarHojaVida()` |
 | 6.2 Depósito X | ✅ | `depositarGarantia()` (escenario 3) |
@@ -43,7 +43,7 @@
 
 | RF | Estado | Dónde |
 |---|---|---|
-| RF01 Autenticación | 🟡 | `routes/auth.ts` (IdP simulado) |
+| RF01 Autenticación | ✅ | `routes/auth.ts` + `lib/oidc.ts` (protocolo oficial; simulador o AGETIC según `.env`) |
 | RF02 Vinculación de wallet | ✅ | `routes/wallet.ts`, `vincularWallet()` |
 | RF03 Gestión de hoja de vida | ✅ | `routes/cv.ts`, `actualizarHojaVida()` |
 | RF04 Integridad documental | ✅ | SHA-256 canónico; verificación de integridad en el detalle y **verificador público** |
@@ -58,7 +58,7 @@
 | RF13 Controversias | ✅ | `impugnarEvaluacion()`, `resolverControversia()` con panel y quórum |
 | RF14 Liquidación | ✅ | `liberarGarantias()`, `ejecutarPenalizacion()`, `retirarFondos()` |
 | RF15 Auditoría | ✅ | `consultarHistorial()`, eventos indexados, página Transacciones |
-| RF16 Notificaciones | ✅ | notificaciones internas + **buzón ciudadano** (outbox) |
+| RF16 Notificaciones | ✅ | notificaciones internas + **Avisos de Ciudadanía Digital** (outbox + client_credentials) |
 | RF17 Vencimiento | ✅ | `aplicarVencimiento()` |
 
 ## Sección 11 — Requerimientos no funcionales
@@ -92,11 +92,11 @@
 |---|---|---|
 | 1. Investigación de Ciudadanía Digital | ✅ | `docs/ciudadania-digital.md` |
 | 2. Diagramas: casos de uso, componentes, secuencia, despliegue, modelo de datos, máquina de estados | ✅ | `docs/arquitectura.md`, `docs/maquina-estados.md` |
-| 3. Integración de identidad (simulada documentada) + vinculación criptográfica | 🟡 | `idp-mock/`, `routes/auth.ts`, `routes/wallet.ts` |
+| 3. Integración de identidad + vinculación criptográfica | ✅ / ⏳ | protocolo oficial en `lib/oidc.ts`, `routes/aprobacion.ts`, `lib/notificaciones.ts`; `idp-mock/` lo imita; **proveedor real: registrar el proyecto en el portal** (`docs/ciudadania-digital.md` §6) |
 | 4. Red de desarrollo, billeteras, despliegue, depósitos, devoluciones, penalizaciones | ✅ | Hardhat + `scripts/deploy.ts` |
 | 5. Interfaces (registro, perfil, publicación, garantes, buscador, contratación, evaluación, transacciones) | ✅ | `frontend/src/pages/*` (rediseño «Expediente») |
 | 6. Integración distribuida con reorgs, pendientes y fallidas | ✅ | indexador + rastreador (e2e) |
-| 7. Pruebas en Hardhat y despliegue en Sepolia | ✅ / ⏳ | 35 pruebas del contrato + 8 unitarias + e2e; **Sepolia necesita tus claves** (`contracts/.env`) |
+| 7. Pruebas en Hardhat y despliegue en Sepolia | ✅ / ⏳ | 35 pruebas del contrato + 9 unitarias + e2e; **Sepolia necesita tus claves** (`contracts/.env`) |
 | Sin Ether real | ✅ | solo Hardhat / Sepolia |
 
 ## Sección 14 — Escenarios obligatorios
@@ -128,7 +128,7 @@
 | Certificados Soulbound | ✅ `CertificadoCompetencias.sol` (ERC-5192, metadatos on-chain) |
 | Reputación descentralizada | ✅ índice en el buscador (avales, SBT, contrataciones, penalizaciones propias y de los garantes) |
 | Arbitraje multifirma | ✅ panel de hasta 7 árbitros con quórum |
-| Notificaciones mediante Ciudadanía Digital | ✅ buzón ciudadano (simulado) con outbox |
+| Notificaciones mediante Ciudadanía Digital | ✅ servicio **Avisos** con plantilla `{{1}}: {{2}}` y outbox |
 | Certificación independiente por competencia | 🟡 cada garante firma su propia lista de competencias; el buscador muestra las avaladas |
 | IPFS cifrado | ⏳ no implementado (opcional); evidencias en PostgreSQL con su hash on-chain |
 
@@ -137,9 +137,9 @@
 | Entregable | Estado |
 |---|---|
 | Informe técnico, arquitectura documentada | ✅ carpeta `docs/` |
-| Código frontend y backend; integración CD simulada documentada | ✅ |
+| Código frontend y backend; integración con Ciudadanía Digital según el portal oficial | ✅ |
 | Contratos en Solidity y pruebas automatizadas | ✅ |
 | Análisis del modelo económico y vulnerabilidades | ✅ `modelo-economico.md`, `auditoria-seguridad.md` |
 | Dirección del contrato desplegado y evidencias de transacciones | ⏳ tras desplegar en Sepolia (se guarda en `contracts/deployments/`) |
-| Repositorio Git | ⏳ cuando decidas hacer el commit |
+| Repositorio Git | ✅ https://github.com/JOKER1602/HojasDeVida |
 | Video, presentación y defensa | ⏳ tuyo |

@@ -88,3 +88,26 @@ test("El hash aprobado en Ciudadanía Digital liga hoja, versión, CV y competen
   assert.notEqual(base, hashDeclaracion(2, 1, h, c));
   assert.notEqual(base, hashDeclaracion(1, 1, h, "0x" + "33".repeat(32)));
 });
+
+test("Ciudadanía Digital: claims oficiales (profile) y deprecados se normalizan igual", async () => {
+  const { normalizarClaims, fechaIso } = await import("../src/lib/oidc.js");
+  const oficial = normalizarClaims({
+    sub: "748d0f6f-90ff-4ab7-835f-107036399176",
+    profile: {
+      documento_identidad: { numero_documento: "0000000", tipo_documento: "CI" },
+      nombre: { nombres: "NOMBRE", primer_apellido: "PRIMER", segundo_apellido: "SEGUNDO" },
+    },
+    email: "email@correo.com", celular: "7000000", fecha_nacimiento: "09/02/2002",
+  });
+  assert.deepEqual(oficial, {
+    sub: "748d0f6f-90ff-4ab7-835f-107036399176", ci: "0000000", nombres: "NOMBRE", apellidos: "PRIMER SEGUNDO",
+    email: "email@correo.com", celular: "7000000", fechaNacimiento: "2002-02-09",
+  });
+  const antiguo = normalizarClaims({
+    sub: "x", documento_identidad: { numero_documento: "123", complemento: "1D" }, nombre: { nombres: "A", primer_apellido: "B" },
+  });
+  assert.equal(antiguo.ci, "123-1D");
+  assert.equal(fechaIso("1996-04-12"), "1996-04-12");
+  assert.equal(fechaIso("basura"), null);
+  assert.throws(() => normalizarClaims({ sub: "x" }), /profile/);
+});

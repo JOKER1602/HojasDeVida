@@ -69,5 +69,8 @@ export function validarSecretosProduccion() {
   if (process.env.SESSION_SECRET === undefined || process.env.SESSION_SECRET.length < 32) debiles.push("SESSION_SECRET");
   if (process.env.IDENTIDAD_SECRET === undefined || process.env.IDENTIDAD_SECRET.length < 32) debiles.push("IDENTIDAD_SECRET");
   if (!config.registradorKey) debiles.push("REGISTRADOR_PRIVATE_KEY");
+  if (config.oidc.clientSecret === "secreto-dev") debiles.push("OIDC_CLIENT_SECRET");
+  // El token de notificación protege el webhook del aprobador: debe ser largo y aleatorio
+  if (config.aprobador.tokenNotificacion.length < 32) debiles.push("APROBADOR_TOKEN_NOTIFICACION");
   if (debiles.length) throw new Error(`Secretos débiles o ausentes en producción: ${debiles.join(", ")}`);
 }

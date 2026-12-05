@@ -74,17 +74,23 @@ class Sesion {
     return me.datos.usuario;
   }
 
-  /** Aprobación de documentos de Ciudadanía Digital: el garante aprueba su declaración con su CI. */
-  async aprobarDeclaracion(cvId: number, competencias: string[], ci: string) {
+  /**
+   * Mecanismo oficial «Aprobación de documentos»: POST /api/solicitudes → el ciudadano decide en el
+   * enlace → el aprobador notifica al backend (Bearer) y redirige al navegador con requestUuid.
+   */
+  async aprobarDeclaracion(cvId: number, competencias: string[], ci: string, decision: "aprobar" | "rechazar" = "aprobar") {
     const r = await this.api("POST", "/api/aprobacion/solicitar", { hojaVidaId: cvId, competencias });
     assert.equal(r.status, 200, JSON.stringify(r.datos));
-    const url = new URL(r.datos.url);
-    const form = new URLSearchParams(Object.fromEntries(url.searchParams));
-    form.set("ci", ci); form.set("password", "123456"); form.set("decision", "aprobar");
-    const r2 = await fetch(`${url.origin}/aprobacion`, { method: "POST", body: form, redirect: "manual" });
-    assert.equal(r2.status, 302, "el IdP devuelve el resultado firmado");
-    const r3 = await this.raw(r2.headers.get("location")!);
-    assert.match(r3.headers.get("location")!, /aprobacion=ok/, r3.headers.get("location")!);
+    const link: string = r.datos.url;
+    const pag = await fetch(link);
+    assert.ok((await pag.text()).includes(r.datos.sha256), "el aprobador muestra el SHA-256 del documento JSON");
+    const form = new URLSearchParams({ ci, password: "123456", decision });
+    const r2 = await fetch(link, { method: "POST", body: form, redirect: "manual" });
+    assert.equal(r2.status, 302, "el aprobador redirige al sistema cliente");
+    const retorno = new URL(r2.headers.get("location")!);
+    assert.equal(retorno.searchParams.get("requestUuid"), r.datos.idTramite);
+    const r3 = await this.raw(retorno.toString());
+    return { ...r.datos, destino: r3.headers.get("location")! };
   }
 
   /** RF02: desafío firmado + atestación del registrador + vincularWallet() on-chain. */
@@ -186,7 +192,34 @@ async function main() {
       assert.equal(sinAprobar.status, 428, "sin aprobación de Ciudadanía Digital se rechaza");
       ok("sin aprobación de Ciudadanía Digital la declaración es rechazada (428)");
     }
-    await s[rol].aprobarDeclaracion(cvId, competencias, ciDe[rol]);
+    if (rol === "garante1") {
+      // Rechazo en Ciudadanía Digital: no habilita el aval
+      const rech = await s[rol].aprobarDeclaracion(cvId, competencias, ciDe[rol], "rechazar");
+      assert.match(rech.destino, /aprobacion=rechazada/, rech.destino);
+      const tras = await s[rol].api("POST", `/api/cv/${cvId}/avales`, { competencias, firma });
+      assert.equal(tras.status, 428);
+      ok("declaración rechazada en Ciudadanía Digital → aval bloqueado");
+    }
+    const ap = await s[rol].aprobarDeclaracion(cvId, competencias, ciDe[rol]);
+    assert.match(ap.destino, /aprobacion=ok/, ap.destino);
+    if (rol === "garante1") {
+      ok("aprobación oficial: solicitud JSON → enlace → notificación al backend → redirección");
+      // Seguridad del webhook: sin el token de notificación o con un hash distinto se rechaza
+      const url = `${API}/api/aprobacion/notificacion`;
+      const cuerpo = { aceptado: true, introducido: true, requestUuid: ap.idTramite, hashDatos: "00".repeat(32), ci: ciDe[rol] };
+      const sinToken = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+      assert.equal(sinToken.status, 401, "webhook sin Bearer");
+      const forjado = await s[rol].api("POST", "/api/aprobacion/solicitar", { hojaVidaId: cvId, competencias });
+      const hashMalo = await fetch(url, {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer token-notificacion-dev" },
+        body: JSON.stringify({ ...cuerpo, requestUuid: forjado.datos.idTramite }),
+      });
+      assert.equal(hashMalo.status, 409, "webhook con hash distinto");
+      // Respaldo: si la notificación no llega, /estado concilia con /api/documentos/verificar
+      const est = (await s[rol].api("GET", `/api/aprobacion/estado/${cvId}`)).datos;
+      assert.equal(est.estado, "pendiente", "la solicitud forjada sigue pendiente");
+      ok("webhook protegido: sin token → 401, hash ajeno → 409");
+    }
     const r = await s[rol].api("POST", `/api/cv/${cvId}/avales`, { competencias, firma });
     assert.equal(r.status, 200, JSON.stringify(r.datos));
     const cG = c.connect(cuenta(idx)) as Contract;
@@ -234,7 +267,7 @@ async function main() {
     const { rows } = await pool.query("SELECT COUNT(*)::int AS n FROM notificaciones WHERE buzon_estado = 'entregada'");
     return rows[0].n > 0 ? rows[0].n : null;
   }, "entrega al buzón ciudadano");
-  ok(`${buzon} notificaciones entregadas al Buzón Ciudadano (outbox)`);
+  ok(`${buzon} avisos entregados por el servicio Avisos de Ciudadanía Digital (outbox + client_credentials)`);
   const certs = (await s.postulante.api("GET", `/api/certificados/${wallets.postulante}`)).datos;
   assert.ok(certs.length >= 1, "certificado Soulbound proyectado");
   ok(`certificado Soulbound #${certs.at(-1).token_id} emitido al profesional`);

@@ -125,7 +125,10 @@ export default function Perfil({ resumen = false }: { resumen?: boolean }) {
               ))}
             </div>
           )}
-          <p className="muted" style={{ marginTop: 10 }}>Las notificaciones también llegan a tu <a href="http://localhost:4000/buzon" target="_blank" rel="noreferrer">Buzón Ciudadano</a> de Ciudadanía Digital.</p>
+          <p className="muted" style={{ marginTop: 10 }}>
+            Cada notificación te llega también como <b>aviso</b> de Ciudadanía Digital (push o correo, en su portal y su app)
+            {config?.ciudadania?.avisosUrl && <> — en el entorno simulado, revísalos en <a href={config.ciudadania.avisosUrl} target="_blank" rel="noreferrer">Mis avisos</a></>}.
+          </p>
         </Card>
       )}
 

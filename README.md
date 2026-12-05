@@ -1,11 +1,11 @@
 # Plataforma Descentralizada de Hojas de Vida — Práctica 6
 
-DApp de certificación de competencias profesionales con Ciudadanía Digital (simulada), Ethereum y Smart Contracts.
+DApp de certificación de competencias profesionales con Ciudadanía Digital (protocolos oficiales de AGETIC), Ethereum y Smart Contracts.
 
 | Carpeta | Contenido | Estado |
 |---|---|---|
 | `contracts/` | `HojasDeVida.sol` (panel arbitral, anti-colusión) + `CertificadoCompetencias.sol` (Soulbound) | ✅ 35 pruebas pasan |
-| `idp-mock/` | Ciudadanía Digital simulada: OIDC, **aprobación de documentos** y **buzón ciudadano** | ✅ |
+| `idp-mock/` | Simulador fiel de Ciudadanía Digital: OIDC (`profile`, `/certs`, client credentials), **Aprobador** y **Avisos** con la API oficial | ✅ |
 | `backend/` | API Express + PostgreSQL + indexador + outbox, con endurecimiento de seguridad | ✅ 8 pruebas unitarias + e2e |
 | `frontend/` | React + Ethers.js + MetaMask, diseño «Expediente» (folios, sellos, aguayo) | ✅ probado en el navegador |
 | `docs/` | Cumplimiento, auditoría de seguridad, arquitectura, modelo económico, investigación CD, teoría | ✅ |
@@ -57,7 +57,10 @@ Ciudadanos de prueba (contraseña `123456`):
 de una vez (útil para grabar el video). El registrador del backend usa la cuenta #9.
 
 Páginas públicas sin sesión: `/verificar` (autenticidad de un documento contra la cadena) y `/simulador`.
-Buzón ciudadano del IdP simulado: http://localhost:4000/buzon.
+Avisos recibidos en el simulador: http://localhost:4000/buzon.
+
+**Ciudadanía Digital real:** registra el proyecto en <https://developer.ciudadaniadigital.bo> (Autenticación, Aprobador y
+Avisos) y copia los datos en `backend/.env`; el paso a paso está en [docs/ciudadania-digital.md §6](docs/ciudadania-digital.md#6-guía-conectar-el-proveedor-oficial).
 
 ## Usar MetaMask con la red local
 

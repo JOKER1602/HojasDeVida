@@ -61,14 +61,15 @@ Leyenda de estado: ✅ mitigado · 🟡 mitigado parcialmente / riesgo residual 
 | B7 | **Cookie sin `Secure`** en HTTPS | Media | ✅ | `secure: true` cuando `NODE_ENV=production`; `HttpOnly` siempre |
 | B8 | **Fuga de detalles internos** en errores 500 | Baja | ✅ | en producción el mensaje es genérico; detalles solo en el log |
 | B9 | **Clickjacking / MIME sniffing** | Baja | ✅ | `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, HSTS en producción |
-| B10 | **Ataques al flujo OIDC** (CSRF de login, inyección de código, replay) | Alta | ✅ | `state` + `nonce` + PKCE S256; validación de firma (JWKS), `iss`, `aud`, `exp`; el `sub` de `/me` debe coincidir con el `id_token` |
-| B11 | **Replay de la aprobación de documentos** | Alta | ✅ | `state` de un solo uso, `jti` único en BD, `exp` 5 min, el hash aprobado debe coincidir y el `sub` debe ser el del garante |
+| B10 | **Ataques al flujo OIDC** (CSRF de login, inyección de código, replay, *mix-up*) | Alta | ✅ | `state` + `nonce` + PKCE S256; parámetro `iss` del retorno verificado (RFC 9207); firma (`/certs`), `iss`, `aud`, `exp`; el `sub` de `/me` debe coincidir con el `id_token` |
+| B11 | **Aprobación de documentos falsificada** (webhook forjado, redirección manipulada, aprobación de otro ciudadano) | Alta | ✅ | el webhook exige el token de notificación (tiempo constante); `hashDatos` = SHA-256 del JSON enviado y `ci` del garante (409 si no); la redirección del navegador no aprueba nada; respaldo por `/api/documentos/verificar` · e2e |
+| B11b | **Robo de tokens de Ciudadanía Digital** | Alta | ✅ | `access_token` e `id_token` solo en el servidor, cifrados con AES-256-GCM (`tokens_cd`); nunca en la cookie ni en el navegador; se borran al cerrar sesión |
 | B12 | **Replay del desafío de wallet** | Alta | ✅ | nonce de un solo uso, expira en 5 min, incluye `chainId` y la dirección |
 | B13 | **Inyección SQL** | Alta | ✅ | consultas parametrizadas (`$1…`) en todo el backend |
 | B14 | **XSS** | Media | ✅ | React escapa por defecto; el IdP escapa toda salida HTML (`escapar()`); CSP restrictiva en la API |
 | B15 | **Spam de hojas de vida** | Baja | ✅ | máximo `MAX_HOJAS_POR_USUARIO` activas (5) |
 | B16 | **Eventos duplicados o perdidos / reorgs** en el indexador | Alta | ✅ | `UNIQUE(tx_hash, log_index)` (idempotencia), confirmaciones configurables, detección de reorg por hash de bloque y reproyección completa · e2e «Reorganización» |
-| B17 | **Notificación perdida** si el buzón externo cae | Media | ✅ | patrón *outbox* transaccional con reintentos y `SKIP LOCKED` |
+| B17 | **Aviso perdido** si el servicio de Avisos cae | Media | ✅ | patrón *outbox* transaccional con reintentos y `SKIP LOCKED`; ciudadano inactivo (`observados`) → `fallida` sin reintentos |
 | B18 | **Caída del proveedor RPC** | Media | ✅ | `RpcPool` con conmutación por error · escenario 15 (prueba unitaria) |
 | B19 | **Archivos de evidencia grandes en la BD** | Baja | 🟡 | límite de 8 MB por petición; extensión: IPFS cifrado (opcional en el enunciado) |
 | B20 | **Limitador en memoria** con varias réplicas | Baja | 🟡 | válido para un proceso; con réplicas usar Redis |

@@ -8,11 +8,11 @@
 | Replicación | Cada nodo Ethereum guarda una copia del estado del contrato; el backend replica una **proyección** en PostgreSQL |
 | Consenso | En Sepolia/mainnet, Proof of Stake ordena y valida las transacciones; en Hardhat un único nodo simula la red |
 | Inmutabilidad | El historial (`consultarHistorial`, eventos) no se puede reescribir una vez confirmado; el SHA-256 ancla cada versión del CV |
-| Tolerancia a fallos | `RpcPool` conmuta entre proveedores RPC (escenario 15); outbox con reintentos para el buzón; vencimientos que liberan fondos si un actor desaparece |
+| Tolerancia a fallos | `RpcPool` conmuta entre proveedores RPC (escenario 15); outbox con reintentos para los Avisos de Ciudadanía Digital; vencimientos que liberan fondos si un actor desaparece |
 | Consistencia eventual | La BD converge al estado de la cadena por el indexador (confirmaciones, detección de reorgs, reproyección) |
 | Comunicación asíncrona | Eventos del contrato → indexador → notificaciones; el frontend sigue cada tx de pendiente a confirmada |
 | Identidad federada | Ciudadanía Digital (OIDC) es la autoridad de identidad; la plataforma confía en sus tokens firmados |
-| Seguridad distribuida | ECDSA/EIP-712 para wallets y avales, JWT RS256 para identidad y aprobaciones, HMAC para el identificador on-chain |
+| Seguridad distribuida | ECDSA/EIP-712 para wallets y avales, JWT RS256 para identidad, aprobaciones ancladas en el Registro de Orden Cronológico de AGETIC, HMAC para el identificador on-chain |
 | Transacciones atómicas | Cada llamada al contrato se ejecuta completa o se revierte (escenario 16); en la BD cada evento se proyecta en una transacción SQL |
 | Teoría de juegos | Depósitos, fianzas, tope de subsidio, panel con quórum, reputación (ver `modelo-economico.md`) |
 | Oráculos | La evaluación del contratante y el veredicto del panel arbitral son el puente entre el mundo real y la cadena |
@@ -52,7 +52,7 @@
 | Eventos duplicados | el indexador se reinicia a mitad de lote | `UNIQUE(tx_hash, log_index)` + proyección dentro de la misma transacción SQL |
 | Retraso de lectura | la UI muestra datos viejos | la UI lee también el estado on-chain y refresca tras cada confirmación; el membrete muestra cuántos bloques va atrás el indexador |
 | Caída de RPC | el proveedor no responde | `RpcPool` con failover y reintentos |
-| Caída de servicios externos | buzón ciudadano caído | outbox con reintentos y estado `fallida` tras 6 intentos |
+| Caída de servicios externos | servicio de Avisos o aprobador caído | outbox con reintentos y estado `fallida` tras 6 intentos |
 
 ### 4. ¿Por qué el contrato no puede saber si alguien tiene las competencias? El problema del oráculo
 

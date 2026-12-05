@@ -51,7 +51,13 @@ export default function DetalleCV() {
   useEffect(() => {
     const a = qs.get("aprobacion");
     if (!a) return;
-    notificar(a === "ok" ? "ok" : "error", a === "ok" ? "Declaración aprobada en Ciudadanía Digital. Ahora fírmala con tu wallet." : `Aprobación ${a}: ${qs.get("mensaje") ?? ""}`);
+    const textos: Record<string, string> = {
+      ok: "Declaración aprobada en Ciudadanía Digital. Ahora fírmala con tu wallet.",
+      pendiente: "Ciudadanía Digital aún no confirma la aprobación; se actualizará en unos segundos.",
+      rechazada: "Rechazaste la declaración en Ciudadanía Digital.",
+      error: `No se pudo registrar la aprobación: ${qs.get("mensaje") ?? "vuelve a intentarlo"}`,
+    };
+    notificar(a === "ok" ? "ok" : a === "pendiente" ? "info" : "error", textos[a] ?? textos.error);
     setQs({}, { replace: true });
   }, []); // eslint-disable-line
 
@@ -311,10 +317,17 @@ function PanelGarante({ h, miAval, tx, idOn, firmante, notificar, chainId, contr
   const { version } = useApp();
   const opciones = [...new Set([...h.datos.habilidades, ...h.datos.tecnologias, ...h.datos.lenguajes])];
   const [sel, setSel] = useState<string[]>([]);
-  const [aprob, setAprob] = useState<{ estado: string; competencias: string[] } | null>(null);
+  const [aprob, setAprob] = useState<{ estado: string; competencias: string[]; link?: string; transaction_id?: string; mensaje?: string } | null>(null);
   const estado = h.estado;
   const firmadoVigente = miAval.certificado && miAval.version === h.version;
-  useEffect(() => { api(`/aprobacion/estado/${h.id}`).then(setAprob).catch(() => setAprob(null)); }, [h.id, h.version, version]);
+  const consultar = useCallback(() => api<typeof aprob>(`/aprobacion/estado/${h.id}`).then(setAprob).catch(() => setAprob(null)), [h.id]);
+  useEffect(() => { consultar(); }, [consultar, h.version, version]);
+  // Mientras está pendiente se consulta cada 5 s (la notificación del aprobador puede llegar después)
+  useEffect(() => {
+    if (aprob?.estado !== "pendiente") return;
+    const t = setInterval(consultar, 5000);
+    return () => clearInterval(t);
+  }, [aprob?.estado, consultar]);
   const aprobada = aprob?.estado === "aprobada";
 
   /** Paso 1: aprobación del documento con la identidad digital (Ciudadanía Digital). */
@@ -351,10 +364,20 @@ function PanelGarante({ h, miAval, tx, idOn, firmante, notificar, chainId, contr
             {aprobada ? (
               <div className="aviso aviso-ok" style={{ marginTop: 8 }}>
                 Aprobada: <div className="chips">{aprob!.competencias.map((c) => <span key={c} className="chip chip-ok">{c}</span>)}</div>
+                {aprob!.transaction_id && <div className="mono muted" title="Registro de Orden Cronológico e Integridad de Datos">registro CD {aprob!.transaction_id.slice(0, 18)}…</div>}
                 <Boton variante="fantasma" onClick={() => setAprob(null)}>Cambiar</Boton>
+              </div>
+            ) : aprob?.estado === "pendiente" ? (
+              <div className="aviso" style={{ marginTop: 8 }}>
+                Esperando tu decisión en Ciudadanía Digital…
+                <div className="chips">{aprob.competencias.map((c) => <span key={c} className="chip">{c}</span>)}</div>
+                {aprob.link && <a className="btn btn-cd" href={aprob.link}>Continuar en Ciudadanía Digital →</a>}
+                <Boton variante="fantasma" onClick={() => setAprob(null)}>Empezar de nuevo</Boton>
               </div>
             ) : (
               <>
+                {aprob?.estado === "rechazada" && <div className="aviso aviso-error">Rechazaste la última declaración. Puedes elegir otras competencias.</div>}
+                {aprob?.estado === "error" && <div className="aviso aviso-error">Ciudadanía Digital no pudo registrar la aprobación ({aprob.mensaje}). Vuelve a solicitarla.</div>}
                 <p className="muted">Marca solo lo que conoces de primera mano. Lo aprobado queda ligado a la versión {h.version} y a su hash.</p>
                 {opciones.map((o) => (
                   <label key={o} className="check">

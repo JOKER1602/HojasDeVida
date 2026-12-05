@@ -27,7 +27,7 @@ flowchart LR
   X([Cualquiera]) --- UC15[Liquidar / aplicar vencimiento]
   X --- UC16[Verificar autenticidad de un documento]
   SC[[Smart Contract]] -.custodia y reglas.- UC4 & UC9 & UC12 & UC14 & UC15
-  CD[[Ciudadanía Digital]] -.identidad, aprobación, buzón.- UC1 & UC7
+  CD[[Ciudadanía Digital]] -.autenticación, aprobación, avisos.- UC1 & UC7
 ```
 
 ## 2. Componentes
@@ -41,15 +41,15 @@ flowchart TB
   subgraph Plataforma[Backend Node.js]
     API[API Express<br/>auth · wallet · cv · aprobación · verificador]
     IDX[Indexador de eventos<br/>confirmaciones · reorgs · idempotencia]
-    OUT[Worker outbox → Buzón]
+    OUT[Worker outbox → Avisos]
     TX[Rastreador de transacciones]
     RPC[RpcPool con failover]
   end
   DB[(PostgreSQL<br/>datos personales, CV, proyecciones)]
-  subgraph CD[Ciudadanía Digital · IdP simulado]
-    OIDC[OIDC /auth /token /me /jwks]
-    APR[Aprobación de documentos]
-    BUZ[Buzón ciudadano]
+  subgraph CD[Ciudadanía Digital · AGETIC o simulador fiel]
+    OIDC[Autenticación OIDC<br/>/auth /token /me /certs]
+    APR[Aprobador<br/>/api/solicitudes · /api/documentos/verificar]
+    BUZ[Avisos<br/>/ciudadanos/avisos]
   end
   subgraph Ethereum[Ethereum · Hardhat / Sepolia]
     HV[HojasDeVida.sol]
@@ -62,7 +62,8 @@ flowchart TB
   OUT --> DB
   API -->|OIDC + PKCE| OIDC
   API --> APR
-  OUT --> BUZ
+  APR -.notificación (Bearer).-> API
+  OUT -->|client_credentials + plantilla| BUZ
   IDX --> RPC
   TX --> RPC
   API --> RPC
@@ -117,11 +118,12 @@ sequenceDiagram
   P->>SC: depositarGarantia() {X}
   P->>BE: POST /cv/:id/garantes {CI}
   P->>SC: invitarGarante(wallet) ×3
-  SC-->>BE: GaranteInvitado → notificación + buzón
+  SC-->>BE: GaranteInvitado → notificación + aviso
   G->>BE: POST /aprobacion/solicitar {competencias}
-  BE-->>G: redirección a Aprobación de documentos
-  G->>CD: aprueba hash(hoja, versión, hash CV, competencias)
-  CD-->>BE: JWT firmado (sub, hash, aprobado, jti)
+  BE->>CD: POST /api/solicitudes (JSON de la declaración, SHA-256, accessToken)
+  CD-->>G: link del aprobador
+  G->>CD: aprueba el documento JSON
+  CD->>BE: notificación {aceptado, requestUuid, hashDatos, ci} (o verificación de respaldo)
   G->>G: firma EIP-712 AvalCompetencias
   G->>BE: POST /cv/:id/avales (exige aprobación vigente)
   G->>SC: certificarCompetencias(hash, firma)
@@ -185,7 +187,7 @@ flowchart LR
     BEs --> PG[(PostgreSQL 16)]
   end
   subgraph Externo
-    CDp[Ciudadanía Digital AGETIC<br/>o IdP simulado :4000]
+    CDp[Ciudadanía Digital AGETIC<br/>o simulador :4000]
     R1[Alchemy RPC]
     R2[Infura RPC]
     ETH[(Ethereum Sepolia<br/>o Hardhat :8545)]
@@ -212,6 +214,7 @@ erDiagram
   hojas_vida ||--o{ avales : tiene
   hojas_vida ||--o{ declaraciones_aval : recibe
   hojas_vida ||--o{ aprobaciones : sobre
+  usuarios ||--o| tokens_cd : "tokens cifrados"
   eventos }o--|| hojas_vida : "proyecta (hoja_id)"
   usuarios {
     int id PK
@@ -241,9 +244,16 @@ erDiagram
   aprobaciones {
     int id PK
     text hash_aprobado
-    text state UK
+    uuid id_tramite UK
+    text sha256_documento
     text estado
-    text jti UK
+    text transaction_id
+  }
+  tokens_cd {
+    int usuario_id PK
+    text access_token
+    text id_token
+    timestamptz expira
   }
   eventos {
     bigint id PK

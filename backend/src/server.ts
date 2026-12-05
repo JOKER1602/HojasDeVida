@@ -11,7 +11,7 @@ import { cv } from "./routes/cv.js";
 import { varios } from "./routes/varios.js";
 import { aprobacion } from "./routes/aprobacion.js";
 import { Indexador, rastrearTransacciones } from "./indexer/indexador.js";
-import { entregarBuzon } from "./lib/notificaciones.js";
+import { entregarAvisos } from "./lib/notificaciones.js";
 import { cabecerasSeguridad, limitar, validarSecretosProduccion, verificarOrigen } from "./lib/seguridad.js";
 
 export function crearApp() {
@@ -37,6 +37,7 @@ export function crearApp() {
   const manejarError: ErrorRequestHandler = (err, _req, res, _next) => {
     if (err instanceof ZodError) return res.status(400).json({ error: "Datos inválidos", detalles: err.issues });
     if (err?.type === "entity.too.large") return res.status(413).json({ error: "Archivo demasiado grande" });
+    if (typeof err?.status === "number" && err.status < 500 || err?.status === 502) return res.status(err.status).json({ error: err.message });
     console.error(err);
     // En producción no se filtran detalles internos (stack, SQL) al cliente
     res.status(500).json({ error: config.produccion ? "Error interno" : err.message ?? "Error interno" });
@@ -54,7 +55,7 @@ async function main() {
     bloqueInicial: d.deployBlock, confirmaciones: config.confirmaciones,
   });
   indexador.iniciar(config.indexerIntervalMs);
-  setInterval(() => entregarBuzon().catch((e) => console.warn("[buzón]", e.message)), 5000);
+  setInterval(() => entregarAvisos().catch((e) => console.warn("[avisos]", e.message)), 5000);
   setInterval(() => rastrearTransacciones(rpcPool()).catch((e) => console.warn("[tx]", e.message)), config.indexerIntervalMs);
   crearApp().listen(config.port, () =>
     console.log(`Backend en ${config.backendUrl} | contrato ${d.address} (${d.network}) | RPC ${config.rpcUrls.join(", ")}`));

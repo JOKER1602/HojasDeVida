@@ -1,3 +1,4 @@
+import { config } from "../config.js";
 import { Router } from "express";
 import { ethers } from "ethers";
 import { z } from "zod";
@@ -12,7 +13,13 @@ export const varios = Router();
 varios.get("/config", (_req, res) => {
   const d = cargarDespliegue();
   res.json({ chainId: d.chainId, network: d.network, address: d.address, params: { ...d.params, arbitros: arbitros() },
-    abi: d.abi, certificadoAbi: d.certificadoAbi ?? null, rpcActual: rpcPool().urlActual });
+    abi: d.abi, certificadoAbi: d.certificadoAbi ?? null, rpcActual: rpcPool().urlActual,
+    ciudadania: {
+      simulado: /localhost|127\.0\.0\.1/.test(config.oidc.issuer),
+      issuer: config.oidc.issuer,
+      // con el proveedor simulado los avisos se ven en su página /buzon; con el oficial, en el portal y la app de Ciudadanía Digital
+      avisosUrl: /localhost|127\.0\.0\.1/.test(config.oidc.issuer) ? `${config.oidc.issuer}/buzon` : null,
+    } });
 });
 
 /** Lectura on-chain del estado completo de una hoja de vida (vía el pool RPC con respaldo). */

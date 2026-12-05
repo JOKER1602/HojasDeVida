@@ -145,15 +145,29 @@ CREATE TABLE IF NOT EXISTS aprobaciones (
   usuario_id    INT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
   hoja_vida_id  INT NOT NULL REFERENCES hojas_vida(id) ON DELETE CASCADE,
   version       INT NOT NULL,
-  hash_documento TEXT NOT NULL,
+  hash_documento TEXT NOT NULL,                -- hash SHA-256 de la hoja de vida aprobada
   competencias  JSONB NOT NULL,
   competencias_hash TEXT NOT NULL,
-  hash_aprobado TEXT NOT NULL,                 -- keccak(hoja, versión, hash CV, competencias)
-  state         TEXT UNIQUE NOT NULL,
-  estado        TEXT NOT NULL DEFAULT 'pendiente', -- pendiente | aprobada | rechazada
-  jti           TEXT UNIQUE,                   -- id del JWT del IdP (anti-replay)
+  hash_aprobado TEXT NOT NULL,                 -- keccak(hoja, versión, hash CV, competencias): liga con el aval EIP-712
+  -- Protocolo oficial del Aprobador (POST /api/solicitudes + notificación al backend)
+  id_tramite    UUID UNIQUE NOT NULL,          -- idTramite enviado = requestUuid recibido
+  documento     TEXT NOT NULL,                 -- JSON exacto enviado (base64) para poder verificarlo después
+  sha256_documento TEXT NOT NULL,              -- hashDocumento / hashDatos
+  link          TEXT,                          -- enlace del aprobador donde el ciudadano decide
+  estado        TEXT NOT NULL DEFAULT 'pendiente', -- pendiente | aprobada | rechazada | error
+  transaction_id TEXT,                         -- registro en la cadena de bloques de Ciudadanía Digital
+  codigo_operacion TEXT,
+  mensaje       TEXT,
   creado_en     TIMESTAMPTZ NOT NULL DEFAULT now(),
   resuelto_en   TIMESTAMPTZ
+);
+
+-- Tokens de Ciudadanía Digital (cifrados AES-256-GCM). Solo en el servidor.
+CREATE TABLE IF NOT EXISTS tokens_cd (
+  usuario_id   INT PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+  access_token TEXT NOT NULL,
+  id_token     TEXT NOT NULL,
+  expira       TIMESTAMPTZ NOT NULL
 );
 
 -- Certificados Soulbound emitidos (proyección del evento CertificadoEmitido)
